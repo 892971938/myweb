@@ -1,0 +1,38 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build outputs
+dist/
+output/
+outputs/
+
+# Local runtime/cache files
+.tmp/
+.tmp-docx/
+work/
+
+# Codex workspace metadata
+.agents/
+.codex/
+
+# Local backups and exported packages
+asset-backups/
+*.zip
+
+# Logs
+*.log
+npm-debug.log*
+pnpm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Environment files
+.env
+.env.*
+!.env.example
+
+# System files
+.DS_Store
+Thumbs.db
+desktop.ini

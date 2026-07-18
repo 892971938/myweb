@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>展会三维展位模型</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    html, body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      overflow: hidden;
+      font-family: "Microsoft YaHei", "PingFang SC", Arial, sans-serif;
+      background: #202020;
+      color: #f0f0f0;
+    }
+    #stage {
+      position: fixed;
+      inset: 0;
+    }
+    .toolbar {
+      position: fixed;
+      top: 16px;
+      left: 16px;
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      padding: 8px;
+      border: 1px solid rgba(255,255,255,.14);
+      border-radius: 6px;
+      background: rgba(24,24,24,.72);
+      backdrop-filter: blur(10px);
+      z-index: 3;
+    }
+    button {
+      height: 34px;
+      border: 1px solid rgba(255,255,255,.18);
+      border-radius: 4px;
+      padding: 0 12px;
+      color: #f4f4f4;
+      background: #3c3c3c;
+      cursor: pointer;
+      font-size: 13px;
+    }
+    button:hover {
+      background: #4b4b4b;
+    }
+    .legend {
+      position: fixed;
+      right: 16px;
+      bottom: 16px;
+      min-width: 188px;
+      padding: 12px 14px;
+      border: 1px solid rgba(255,255,255,.12);
+      border-radius: 6px;
+      background: rgba(24,24,24,.70);
+      color: rgba(255,255,255,.86);
+      font-size: 13px;
+      line-height: 1.7;
+      z-index: 3;
+    }
+    .swatch {
+      display: inline-block;
+      width: 11px;
+      height: 11px;
+      margin-right: 8px;
+      vertical-align: -1px;
+      border-radius: 2px;
+    }
+    #error {
+      position: fixed;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      width: min(520px, calc(100vw - 32px));
+      padding: 18px;
+      border: 1px solid rgba(255,255,255,.16);
+      border-radius: 6px;
+      background: #2d2d2d;
+      color: #f2f2f2;
+      display: none;
+      line-height: 1.7;
+      z-index: 4;
+    }
+  </style>
+</head>
+<body>
+  <div id="stage"></div>
+  <div class="toolbar">
+    <button id="resetBtn">复位</button>
+    <button id="topBtn">俯视</button>
+    <button id="labelBtn">标签</button>
+  </div>
+  <div class="legend">
+    <div><span class="swatch" style="background:#c7c7c1"></span>展位地台</div>
+    <div><span class="swatch" style="background:#929391"></span>立柱</div>
+    <div><span class="swatch" style="background:#adadaa"></span>顶部围梁</div>
+    <div><span class="swatch" style="background:#cc1814"></span>入口/标记点</div>
+  </div>
+  <div id="error">无法加载 3D 预览库。OBJ/MTL 模型文件已经生成，可直接导入三维软件查看。</div>
+  <script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
+  <script>
+    const layout = {"units": "meters", "hall": {"w": 92, "d": 38}, "style": {"floorHeight": 0.12, "postHeight": 3.2, "postSize": 0.16, "beamHeight": 0.42, "beamThickness": 0.18}, "booths": [{"name": "T-L1  6x3", "x": -24.5, "z": 11.0, "w": 6, "d": 3, "open": "1开", "group": "top"}, {"name": "T-L2  6x3", "x": -18.5, "z": 11.0, "w": 6, "d": 3, "open": "1开", "group": "top"}, {"name": "T-L3  7x3", "x": -12.0, "z": 11.0, "w": 7, "d": 3, "open": "2开", "group": "top"}, {"name": "T-C1  5.5x3", "x": -5.75, "z": 11.0, "w": 5.5, "d": 3, "open": "2开", "group": "top"}, {"name": "T-C2  5.5x3", "x": -0.25, "z": 11.0, "w": 5.5, "d": 3, "open": "1开", "group": "top"}, {"name": "T-C3  7x3", "x": 6.0, "z": 11.0, "w": 7, "d": 3, "open": "2开", "group": "top"}, {"name": "L1  5x2.5", "x": -41.0, "z": 3.0, "w": 2.5, "d": 5, "open": "2开", "group": "side"}, {"name": "L2  抽红包 4x2.5", "x": -41.0, "z": -1.5, "w": 2.5, "d": 4, "open": "1开", "group": "side"}, {"name": "L3  6x2.5", "x": -41.0, "z": -6.5, "w": 2.5, "d": 6, "open": "1开", "group": "side"}, {"name": "R1  7x2.5", "x": 41.0, "z": 2.0, "w": 2.5, "d": 7, "open": "2开", "group": "side"}, {"name": "R2  4x2.5", "x": 41.0, "z": -5.0, "w": 2.5, "d": 4, "open": "1开", "group": "side"}, {"name": "R3  4x2.5", "x": 41.0, "z": -9.0, "w": 2.5, "d": 4, "open": "2开", "group": "side"}, {"name": "M1-11  4x3", "x": -30.0, "z": 4.3, "w": 4.0, "d": 3, "open": "2开", "group": "island"}, {"name": "M1-12  4x3", "x": -30.0, "z": 0.7999999999999998, "w": 4.0, "d": 4, "open": "1开", "group": "island"}, {"name": "M1-13  3.5x3", "x": -30.0, "z": -2.95, "w": 4.0, "d": 3.5, "open": "2开", "group": "island"}, {"name": "M1-21  4x3", "x": -26.0, "z": 4.3, "w": 4.0, "d": 3, "open": "2开", "group": "island"}, {"name": "M1-22  7.5x3", "x": -26.0, "z": -0.9500000000000002, "w": 4.0, "d": 7.5, "open": "2开", "group": "island"}, {"name": "M2-11  4x3", "x": -18.0, "z": 3.8, "w": 4.0, "d": 4, "open": "2开", "group": "island"}, {"name": "M2-12  3.5x3", "x": -18.0, "z": 0.04999999999999982, "w": 4.0, "d": 3.5, "open": "1开", "group": "island"}, {"name": "M2-13  3.5x3", "x": -18.0, "z": -3.45, "w": 4.0, "d": 3.5, "open": "2开", "group": "island"}, {"name": "M2-21  4x3", "x": -14.0, "z": 3.8, "w": 4.0, "d": 4, "open": "2开", "group": "island"}, {"name": "M2-22  7x3", "x": -14.0, "z": -1.7000000000000002, "w": 4.0, "d": 7, "open": "2开", "group": "island"}, {"name": "M3-11  7x3", "x": -6.25, "z": 2.3, "w": 3.5, "d": 7, "open": "2开", "group": "island"}, {"name": "M3-12  4x3", "x": -6.25, "z": -3.2, "w": 3.5, "d": 4, "open": "2开", "group": "island"}, {"name": "M3-21  3.5x3", "x": -2.75, "z": 4.05, "w": 3.5, "d": 3.5, "open": "2开", "group": "island"}, {"name": "M3-22  7.5x3", "x": -2.75, "z": -1.4500000000000002, "w": 3.5, "d": 7.5, "open": "2开", "group": "island"}, {"name": "M4-11  4x3", "x": 5.5, "z": 3.8, "w": 4.0, "d": 4, "open": "2开", "group": "island"}, {"name": "M4-12  7x3", "x": 5.5, "z": -1.7000000000000002, "w": 4.0, "d": 7, "open": "2开", "group": "island"}, {"name": "M4-21  3.5x3", "x": 9.25, "z": 4.05, "w": 3.5, "d": 3.5, "open": "2开", "group": "island"}, {"name": "M4-22  4x3", "x": 9.25, "z": 0.2999999999999998, "w": 3.5, "d": 4, "open": "1开", "group": "island"}, {"name": "M4-23  3.5x3", "x": 9.25, "z": -3.45, "w": 3.5, "d": 3.5, "open": "2开", "group": "island"}, {"name": "M5-11  4x3", "x": 18.0, "z": 3.8, "w": 4.0, "d": 4, "open": "2开", "group": "island"}, {"name": "M5-12  7x3", "x": 18.0, "z": -1.7000000000000002, "w": 4.0, "d": 7, "open": "2开", "group": "island"}, {"name": "M5-21  7x3", "x": 22.0, "z": 2.3, "w": 4.0, "d": 7, "open": "2开", "group": "island"}, {"name": "M5-22  4x3", "x": 22.0, "z": -3.2, "w": 4.0, "d": 4, "open": "2开", "group": "island"}, {"name": "M6-11  5x3", "x": 30.75, "z": 3.3, "w": 3.5, "d": 5, "open": "2开", "group": "island"}, {"name": "M6-12  7x3", "x": 30.75, "z": -2.7, "w": 3.5, "d": 7, "open": "2开", "group": "island"}, {"name": "M6-21  3.5x3", "x": 34.25, "z": 4.05, "w": 3.5, "d": 3.5, "open": "2开", "group": "island"}, {"name": "M6-22  3.5x3", "x": 34.25, "z": 0.5499999999999998, "w": 3.5, "d": 3.5, "open": "1开", "group": "island"}, {"name": "M6-23  5x3", "x": 34.25, "z": -3.7, "w": 3.5, "d": 5, "open": "2开", "group": "island"}, {"name": "B-L1  5x2.5", "x": -31.5, "z": -12.0, "w": 5, "d": 2.5, "open": "2开", "group": "bottom"}, {"name": "B-L2  5.4x2.5", "x": -26.3, "z": -12.0, "w": 5.4, "d": 2.5, "open": "1开", "group": "bottom"}, {"name": "B-L3  5.2x2.8", "x": -21.0, "z": -12.0, "w": 5.2, "d": 2.8, "open": "1开", "group": "bottom"}, {"name": "B-L4  4x2.5", "x": -16.400000000000002, "z": -12.0, "w": 4, "d": 2.5, "open": "1开", "group": "bottom"}, {"name": "B-L5  3.5x2.5", "x": -12.650000000000002, "z": -12.0, "w": 3.5, "d": 2.5, "open": "2开", "group": "bottom"}, {"name": "B-R1  3.5x2.5", "x": 11.75, "z": -12.0, "w": 3.5, "d": 2.5, "open": "2开", "group": "bottom"}, {"name": "B-R2  4x2.5", "x": 15.5, "z": -12.0, "w": 4, "d": 2.5, "open": "1开", "group": "bottom"}, {"name": "B-R3  5x2.5", "x": 20.0, "z": -12.0, "w": 5, "d": 2.5, "open": "1开", "group": "bottom"}, {"name": "B-R4  5.2x2.8", "x": 25.1, "z": -12.0, "w": 5.2, "d": 2.8, "open": "1开", "group": "bottom"}, {"name": "B-R5  5x2.5", "x": 30.2, "z": -12.0, "w": 5, "d": 2.5, "open": "2开", "group": "bottom"}], "notes": ["Layout is an engineering approximation from the provided plan image.", "Booth dimensions use labels from the drawing where visible.", "Booth styling follows the second reference image: grey floor slab, vertical posts, and top perimeter beams."]};
+    const stage = document.getElementById('stage');
+    const error = document.getElementById('error');
+
+    if (!window.THREE) {
+      error.style.display = 'block';
+      throw new Error('Three.js unavailable');
+    }
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x242424);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    stage.appendChild(renderer.domElement);
+
+    const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 400);
+    const target = new THREE.Vector3(0, 0.9, 0);
+    let yaw = -0.78;
+    let pitch = 0.86;
+    let radius = 90;
+    let labelsVisible = true;
+
+    function updateCamera() {
+      const x = Math.sin(yaw) * Math.cos(pitch) * radius;
+      const y = Math.sin(pitch) * radius;
+      const z = Math.cos(yaw) * Math.cos(pitch) * radius;
+      camera.position.set(x, y, z).add(target);
+      camera.lookAt(target);
+    }
+    updateCamera();
+
+    const hemi = new THREE.HemisphereLight(0xffffff, 0x3c3c3c, 2.1);
+    scene.add(hemi);
+    const sun = new THREE.DirectionalLight(0xffffff, 2.6);
+    sun.position.set(-22, 38, 18);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(2048, 2048);
+    scene.add(sun);
+
+    const matAisle = new THREE.MeshStandardMaterial({ color: 0x2f2f2f, roughness: 0.82, metalness: 0.02 });
+    const matFloor = new THREE.MeshStandardMaterial({ color: 0xc7c7c1, roughness: 0.72, metalness: 0.03 });
+    const matPost = new THREE.MeshStandardMaterial({ color: 0x929391, roughness: 0.55, metalness: 0.08 });
+    const matBeam = new THREE.MeshStandardMaterial({ color: 0xadadaa, roughness: 0.58, metalness: 0.06 });
+    const matRed = new THREE.MeshStandardMaterial({ color: 0xcc1814, roughness: 0.48, metalness: 0.04 });
+
+    function box(name, x, y, z, sx, sy, sz, mat, shadow = true) {
+      const geo = new THREE.BoxGeometry(sx, sy, sz);
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.name = name;
+      mesh.position.set(x, y, z);
+      mesh.castShadow = shadow;
+      mesh.receiveShadow = true;
+      scene.add(mesh);
+      return mesh;
+    }
+
+    box('展厅深色地面', 0, -0.04, 0, layout.hall.w, 0.05, layout.hall.d, matAisle, false);
+
+    const grid = new THREE.GridHelper(102, 51, 0x5b5b5b, 0x3b3b3b);
+    grid.position.y = 0.005;
+    scene.add(grid);
+
+    const style = layout.style;
+    function addBooth(b) {
+      const group = new THREE.Group();
+      group.name = b.name;
+      scene.add(group);
+      const floor = box(b.name + ' 地台', b.x, style.floorHeight / 2, b.z, b.w, style.floorHeight, b.d, matFloor);
+      group.add(floor);
+
+      const postY = style.postHeight / 2;
+      const s = style.postSize;
+      const corners = [
+        [-b.w / 2 + s / 2, -b.d / 2 + s / 2],
+        [ b.w / 2 - s / 2, -b.d / 2 + s / 2],
+        [ b.w / 2 - s / 2,  b.d / 2 - s / 2],
+        [-b.w / 2 + s / 2,  b.d / 2 - s / 2],
+      ];
+      for (const [dx, dz] of corners) {
+        const p = box(b.name + ' 立柱', b.x + dx, postY, b.z + dz, s, style.postHeight, s, matPost);
+        group.add(p);
+      }
+      const by = style.postHeight - style.beamHeight / 2;
+      const t = style.beamThickness;
+      [
+        [b.x, by, b.z - b.d / 2 + t / 2, b.w, style.beamHeight, t],
+        [b.x, by, b.z + b.d / 2 - t / 2, b.w, style.beamHeight, t],
+        [b.x - b.w / 2 + t / 2, by, b.z, t, style.beamHeight, b.d],
+        [b.x + b.w / 2 - t / 2, by, b.z, t, style.beamHeight, b.d],
+      ].forEach((dims) => {
+        const m = box(b.name + ' 围梁', ...dims, matBeam);
+        group.add(m);
+      });
+      addLabel(b);
+    }
+
+    const labelSprites = [];
+    function makeTextTexture(text) {
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d');
+      canvas.width = 512;
+      canvas.height = 160;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = 'rgba(28, 28, 28, 0.84)';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.strokeStyle = 'rgba(255,255,255,.28)';
+      ctx.strokeRect(2, 2, canvas.width - 4, canvas.height - 4);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '600 40px Microsoft YaHei, Arial';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      const lines = text.split('  ');
+      ctx.fillText(lines[0], canvas.width / 2, 56);
+      ctx.font = '500 34px Microsoft YaHei, Arial';
+      ctx.fillText(lines[1] || '', canvas.width / 2, 108);
+      const texture = new THREE.CanvasTexture(canvas);
+      texture.needsUpdate = true;
+      return texture;
+    }
+
+    function addLabel(b) {
+      const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: makeTextTexture(b.name), transparent: true, depthTest: false }));
+      sprite.position.set(b.x, 3.65, b.z);
+      sprite.scale.set(2.2, 0.68, 1);
+      sprite.renderOrder = 5;
+      scene.add(sprite);
+      labelSprites.push(sprite);
+    }
+
+    layout.booths.forEach(addBooth);
+
+    [
+      [-4.8, -13.55], [0, -13.55], [-21.8, 13.35], [-12, 13.35], [21, 13.35]
+    ].forEach(([x, z], i) => box('红色入口标记 ' + (i + 1), x, 0.08, z, 0.55, 0.08, 0.22, matRed));
+
+    function addBoundary() {
+      const mat = new THREE.LineBasicMaterial({ color: 0x9b9b9b, transparent: true, opacity: 0.75 });
+      const hw = layout.hall.w / 2;
+      const hd = layout.hall.d / 2;
+      const pts = [
+        [-hw,0,-hd], [hw,0,-hd], [hw,0,hd], [-hw,0,hd], [-hw,0,-hd]
+      ].map(p => new THREE.Vector3(...p));
+      const geo = new THREE.BufferGeometry().setFromPoints(pts);
+      scene.add(new THREE.Line(geo, mat));
+    }
+    addBoundary();
+
+    let dragging = false;
+    let lastX = 0;
+    let lastY = 0;
+    renderer.domElement.addEventListener('pointerdown', (e) => {
+      dragging = true;
+      lastX = e.clientX;
+      lastY = e.clientY;
+      renderer.domElement.setPointerCapture(e.pointerId);
+    });
+    renderer.domElement.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      const dx = e.clientX - lastX;
+      const dy = e.clientY - lastY;
+      lastX = e.clientX;
+      lastY = e.clientY;
+      yaw -= dx * 0.008;
+      pitch = Math.max(0.18, Math.min(1.45, pitch + dy * 0.006));
+      updateCamera();
+    });
+    renderer.domElement.addEventListener('pointerup', () => dragging = false);
+    renderer.domElement.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      radius = Math.max(24, Math.min(120, radius + e.deltaY * 0.045));
+      updateCamera();
+    }, { passive: false });
+
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      yaw = -0.78;
+      pitch = 0.86;
+      radius = 90;
+      updateCamera();
+    });
+    document.getElementById('topBtn').addEventListener('click', () => {
+      yaw = 0;
+      pitch = 1.45;
+      radius = 90;
+      updateCamera();
+    });
+    document.getElementById('labelBtn').addEventListener('click', () => {
+      labelsVisible = !labelsVisible;
+      labelSprites.forEach(s => s.visible = labelsVisible);
+    });
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    function animate() {
+      requestAnimationFrame(animate);
+      renderer.render(scene, camera);
+    }
+    animate();
+  </script>
+</body>
+</html>

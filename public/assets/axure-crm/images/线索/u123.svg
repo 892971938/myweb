@@ -1,0 +1,20 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<svg version="1.1" xmlns:xlink="http://www.w3.org/1999/xlink" width="12px" height="12px" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient gradientUnits="userSpaceOnUse" x1="6" y1="0" x2="6" y2="12" id="LinearGradient1">
+      <stop id="Stop2" stop-color="#ffffff" offset="0" />
+      <stop id="Stop3" stop-color="#f2f2f2" offset="0" />
+      <stop id="Stop4" stop-color="#e4e4e4" offset="1" />
+      <stop id="Stop5" stop-color="#ffffff" offset="1" />
+    </linearGradient>
+    <pattern id="BGPattern" patternUnits="userSpaceOnUse" alignment="0 0" imageRepeat="None" />
+    <mask fill="white" id="Clip6">
+      <path d="M 2.4000000000000004 12  L 12 12  L 12 4.800000000000001  L 7.199999999999998 0  L 0 0  L 0 9.6  L 1.2000000000000002 9.6  L 1.2000000000000002 10.8  L 2.4000000000000004 10.8  L 2.4000000000000004 12  Z " fill-rule="evenodd" />
+    </mask>
+  </defs>
+  <g transform="matrix(1 0 0 1 -930 -523 )">
+    <path d="M 2.4000000000000004 12  L 12 12  L 12 4.800000000000001  L 7.199999999999998 0  L 0 0  L 0 9.6  L 1.2000000000000002 9.6  L 1.2000000000000002 10.8  L 2.4000000000000004 10.8  L 2.4000000000000004 12  Z M 9.1 4.6000000000000005  L 3.4000000000000004 10.3  L 10.3 10.3  L 10.3 4.6000000000000005  L 9.1 4.6000000000000005  Z M 6.699999999999999 1  L 2.2 9.1  L 9.1 9.1  L 9.1 2.9000000000000004  L 6.699999999999999 2.9000000000000004  L 6.699999999999999 1  Z " fill-rule="nonzero" fill="url(#LinearGradient1)" stroke="none" transform="matrix(1 0 0 1 930 523 )" class="fill" />
+    <path d="M 2.4000000000000004 12  L 12 12  L 12 4.800000000000001  L 7.199999999999998 0  L 0 0  L 0 9.6  L 1.2000000000000002 9.6  L 1.2000000000000002 10.8  L 2.4000000000000004 10.8  L 2.4000000000000004 12  Z " stroke-width="2" stroke-dasharray="0" stroke="rgba(121, 121, 121, 1)" fill="none" transform="matrix(1 0 0 1 930 523 )" class="stroke" mask="url(#Clip6)" />
+    <path d="M 3.4000000000000004 10.3  L 10.3 10.3  L 10.3 4.6000000000000005  L 9.1 4.6000000000000005  M 2.2 9.1  L 9.1 9.1  L 9.1 2.9000000000000004  L 6.699999999999999 2.9000000000000004  L 6.699999999999999 1  M 11 5.800000000000001  L 10.3 5.800000000000001  " stroke-width="1" stroke-dasharray="0" stroke="rgba(121, 121, 121, 1)" fill="none" transform="matrix(1 0 0 1 930 523 )" class="stroke" />
+  </g>
+</svg>
